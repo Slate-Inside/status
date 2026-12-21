@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SlateOS Status</title>
-<meta name="description" content="Live status and uptime for SlateOS services: website, downloads, updates, accounts and community.">
+<meta name="description" content="Live status and uptime for Slate Inside services: website, downloads, updates, accounts and community.">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f7f8f8" media="(prefers-color-scheme: light)">
 <meta property="og:title" content="SlateOS Status">
-<meta property="og:description" content="Is SlateOS up? Live status for the website, downloads, updates and accounts.">
+<meta property="og:description" content="Is Slate Inside up? Live status for the website, downloads, updates and accounts.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <style>
 :root {
@@ -137,7 +137,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 </header>
 
 <main class="wrap" id="app">
-  <div class="loading">Checking SlateOS services…</div>
+  <div class="loading">Checking Slate Inside services…</div>
 </main>
 
 <footer>
@@ -220,7 +220,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     const worst = services.reduce((w, s) => rank[s.status] > rank[w] ? s.status : w, "up");
     const bad = services.filter(s => s.status !== "up");
     const head = {
-      up: ["All systems operational", "Everything SlateOS runs is up and responding normally."],
+      up: ["All systems operational", "Everything Slate Inside runs is up and responding normally."],
       degraded: ["Some services are slow", bad.map(s => s.name).join(", ") + (bad.length > 1 ? " are" : " is") + " responding slowly."],
       down: ["Some services are down", bad.map(s => s.name).join(", ") + (bad.length > 1 ? " are" : " is") + " not responding. We're on it."],
     }[worst];
