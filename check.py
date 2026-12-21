@@ -7,15 +7,19 @@ status page keeps working when the SlateOS laptop is off."""
 import json
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, "data", "status.json")
+DATA = os.environ.get("STATUS_DATA") or os.path.join(HERE, "data", "status.json")
+# a file naming a service id makes that service report down: for testing the page
+FAKE = os.environ.get("STATUS_FAKE_OUTAGE_FILE", "")
+INTERVAL_MIN = float(os.environ.get("STATUS_INTERVAL_MINUTES", "5"))
 SLOW_MS = 4000          # slower than this counts as degraded
 KEEP_DAYS = 90
-KEEP_RECENT = 24 * 12   # ~24 hours of 5-minute checks
+KEEP_RECENT = int(os.environ.get("STATUS_KEEP_RECENT", 24 * 12))  # ~24 h of 5-minute checks
 UA = "SlateOS-Status/1.0 (+https://status.slateinside.com)"
 
 # id, name, group, description, url, method, must_contain
@@ -65,6 +69,10 @@ def check(url, method, must):
 
 
 def main():
+    return run()
+
+
+def run():
     try:
         with open(DATA) as f:
             data = json.load(f)
@@ -76,9 +84,14 @@ def main():
     stamp = now.isoformat().replace("+00:00", "Z")
     day = now.strftime("%Y-%m-%d")
 
+    fake = set()
+    if FAKE and os.path.exists(FAKE):
+        fake = set(open(FAKE).read().split())
+    with ThreadPoolExecutor(len(SERVICES)) as pool:
+        results = list(pool.map(lambda s: ("down", 0, "Test outage") if s[0] in fake else check(*s[4:7]), SERVICES))
+
     out = []
-    for sid, name, group, desc, url, method, must in SERVICES:
-        status, ms, note = check(url, method, must)
+    for (sid, name, group, desc, url, method, must), (status, ms, note) in zip(SERVICES, results):
         prev = old.get(sid, {})
         days = prev.get("days", {})
         ok, total, ms_sum = days.get(day, [0, 0, 0])
@@ -102,11 +115,12 @@ def main():
                     "days": days, "recent": recent})
         print(f"{status:9} {ms:6} ms  {name}  ({note})")
 
-    data = {"updated": stamp, "interval_minutes": 5, "services": out, "incidents": incidents[-60:]}
+    data = {"updated": stamp, "interval_minutes": INTERVAL_MIN, "services": out, "incidents": incidents[-60:]}
     os.makedirs(os.path.dirname(DATA), exist_ok=True)
     with open(DATA + ".tmp", "w") as f:
         json.dump(data, f, separators=(",", ":"))
     os.replace(DATA + ".tmp", DATA)
+    return data
 
 
 if __name__ == "__main__":

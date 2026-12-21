@@ -159,7 +159,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   const fmtPct = p => p == null ? "–" : (p >= 99.995 ? "100" : p.toFixed(2)) + "%";
   const ago = iso => {
     const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
-    if (s < 60) return "just now";
+    if (s < 45) return "just now";
+    if (s < 90) return "1 min ago";
     if (s < 3600) return Math.round(s / 60) + " min ago";
     if (s < 86400) return Math.round(s / 3600) + " h ago";
     return Math.round(s / 86400) + " days ago";
@@ -284,7 +285,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     html += `</div>`;
 
     $("#app").innerHTML = html;
-    $("#checked").textContent = `Last checked ${ago(data.updated)} · checks run every ${data.interval_minutes || 5} minutes, independently of SlateOS's own servers.`;
+    const every = (data.interval_minutes || 5) < 1 ? Math.round((data.interval_minutes) * 60) + " seconds" : (data.interval_minutes || 5) + " minutes";
+    $("#checked").textContent = `Last checked ${ago(data.updated)} · live checks every ${every}` + ((data.interval_minutes || 5) < 1 ? ", with backup checks from GitHub every 5 minutes." : " from GitHub.");
     document.title = (worst === "up" ? "" : "⚠ ") + "SlateOS Status";
   }
 
@@ -304,17 +306,41 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   });
   window.addEventListener("scroll", () => tip.classList.remove("on"), { passive: true });
 
+  // live checks (every 30 s, from the SlateOS server) first; GitHub's
+  // 5-minute checks if the live ones are missing or stale
+  function loadLive() {
+    return new Promise(res => {
+      const el = document.createElement("script");
+      el.src = "https://dl.slateinside.com/status/live.js?t=" + Date.now();
+      const done = v => { el.remove(); res(v); };
+      el.onload = () => done(window.SLATE_STATUS || null);
+      el.onerror = () => done(null);
+      setTimeout(() => done(null), 8000);
+      window.SLATE_STATUS = null;
+      document.head.appendChild(el);
+    });
+  }
+  async function loadBackup() {
+    const r = await fetch("data/status.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }
   async function load() {
     try {
-      const r = await fetch("data/status.json?t=" + Date.now(), { cache: "no-store" });
-      if (!r.ok) throw new Error(r.status);
-      render(await r.json());
+      let data = await loadLive();
+      const fresh = data && Date.now() - Date.parse(data.updated) < 3 * 60_000;
+      if (!fresh) {
+        const backup = await loadBackup().catch(() => null);
+        if (backup && (!data || Date.parse(backup.updated) > Date.parse(data.updated))) data = backup;
+      }
+      if (!data) throw new Error("no data");
+      render(data);
     } catch (e) {
       if (!$("#app .banner")) $("#app").innerHTML = `<div class="loading">Couldn't load the status right now. Try again in a moment.</div>`;
     }
   }
   load();
-  setInterval(load, 60_000);
+  setInterval(load, 30_000);
 })();
 </script>
 </body>
