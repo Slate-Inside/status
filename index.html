@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlateOS Status</title>
+<meta name="description" content="Live status and uptime for SlateOS services: website, downloads, updates, accounts and community.">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f8f8" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="SlateOS Status">
+<meta property="og:description" content="Is SlateOS up? Live status for the website, downloads, updates and accounts.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+:root {
+  --bg: #000; --surface: #0b0b0c; --surface-2: #141516; --line: #232425;
+  --fg: #f0f1f1; --muted: #a9aaab; --subtle: #7d7e80;
+  --accent: #666b77; --accent-text: #9da1ab;
+  --up: #3fb27f; --degraded: #d9a23a; --down: #e05252; --none: #2a2b2d;
+  --up-soft: color-mix(in srgb, var(--up) 14%, transparent);
+  --degraded-soft: color-mix(in srgb, var(--degraded) 16%, transparent);
+  --down-soft: color-mix(in srgb, var(--down) 16%, transparent);
+  --font: "Inter", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f7f8f8; --surface: #fff; --surface-2: #f0f1f2; --line: #dfe0e2;
+    --fg: #131414; --muted: #4a4b4d; --subtle: #6e6f72;
+    --accent: #585c67; --accent-text: #4c5059;
+    --up: #23905f; --degraded: #b57d12; --down: #c93b3b; --none: #e2e3e5;
+    color-scheme: light;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+header { border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; letter-spacing: -.01em; }
+.brand img { width: 28px; height: 28px; }
+.brand span { color: var(--subtle); font-weight: 500; }
+nav a { color: var(--muted); text-decoration: none; font-size: 14px; margin-left: 18px; }
+nav a:hover { color: var(--fg); }
+
+.hero { padding: 48px 0 28px; }
+.banner { display: flex; align-items: center; gap: 16px; padding: 22px 24px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--surface); }
+.banner .big-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; position: relative; }
+.banner .big-dot::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; background: inherit; opacity: .25;
+  animation: pulse 2.4s ease-out infinite; }
+@keyframes pulse { 0% { transform: scale(.6); opacity: .45; } 100% { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .banner .big-dot::after { animation: none; } }
+.banner h1 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; }
+.banner p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.banner.up { background: linear-gradient(0deg, var(--up-soft), var(--up-soft)), var(--surface); border-color: color-mix(in srgb, var(--up) 35%, var(--line)); }
+.banner.degraded { background: linear-gradient(0deg, var(--degraded-soft), var(--degraded-soft)), var(--surface); border-color: color-mix(in srgb, var(--degraded) 40%, var(--line)); }
+.banner.down { background: linear-gradient(0deg, var(--down-soft), var(--down-soft)), var(--surface); border-color: color-mix(in srgb, var(--down) 45%, var(--line)); }
+.bg-up { background: var(--up); } .bg-degraded { background: var(--degraded); } .bg-down { background: var(--down); } .bg-none { background: var(--none); }
+
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+.stat { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 14px 16px; }
+.stat b { display: block; font-size: 20px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--subtle); font-size: 13px; }
+
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--subtle); font-weight: 600; margin: 36px 0 12px; }
+.group { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; margin-bottom: 16px; }
+.services { margin-top: 32px; }
+.group-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: var(--surface-2);
+  border-bottom: 1px solid var(--line); font-weight: 600; font-size: 14px; }
+.group-head .gstate { font-weight: 500; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+.svc { padding: 16px 18px 14px; border-top: 1px solid var(--line); }
+.svc:first-of-type { border-top: 0; }
+.svc-top { display: flex; align-items: center; gap: 10px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.svc-name { font-weight: 600; }
+.svc-desc { color: var(--subtle); font-size: 13px; margin-left: auto; text-align: right; }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; }
+.pill.up { color: var(--up); background: var(--up-soft); }
+.pill.degraded { color: var(--degraded); background: var(--degraded-soft); }
+.pill.down { color: var(--down); background: var(--down-soft); }
+
+.bars { display: flex; gap: 2px; height: 34px; margin: 12px 0 6px; }
+.bars i { flex: 1; border-radius: 2px; min-width: 2px; position: relative; transition: transform .12s, filter .12s; }
+.bars i:hover { transform: scaleY(1.12); filter: brightness(1.15); }
+.legend { display: flex; justify-content: space-between; color: var(--subtle); font-size: 12px; font-variant-numeric: tabular-nums; }
+.legend .mid { flex: 1; height: 1px; background: var(--line); margin: 9px 12px 0; }
+.legend b { color: var(--muted); font-weight: 600; }
+
+.perf { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.perf svg { flex: 1; height: 34px; display: block; overflow: visible; }
+.perf .ms { font-size: 12px; color: var(--subtle); white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
+.perf .ms b { color: var(--fg); font-weight: 600; }
+
+.tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface-2); border: 1px solid var(--line);
+  color: var(--fg); font-size: 12.5px; padding: 8px 10px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  opacity: 0; transform: translateY(4px); transition: opacity .1s, transform .1s; white-space: nowrap; }
+.tip.on { opacity: 1; transform: none; }
+.tip .t-date { color: var(--subtle); display: block; margin-bottom: 2px; }
+
+.incidents { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.inc { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: baseline; padding: 14px 18px; border-top: 1px solid var(--line); }
+.inc:first-child { border-top: 0; }
+.inc .dot { align-self: center; }
+.inc .when { color: var(--subtle); font-size: 13px; font-variant-numeric: tabular-nums; }
+.inc .what { font-weight: 600; }
+.inc .detail { grid-column: 2 / 4; color: var(--muted); font-size: 13.5px; }
+.empty { padding: 22px 18px; color: var(--muted); text-align: center; }
+
+footer { border-top: 1px solid var(--line); margin-top: 48px; padding: 24px 0 40px; color: var(--subtle); font-size: 13px; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.loading { color: var(--subtle); padding: 60px 0; text-align: center; }
+
+@media (max-width: 640px) {
+  .hero { padding-top: 28px; }
+  .summary { grid-template-columns: 1fr 1fr; }
+  .summary .stat:last-child { grid-column: 1 / -1; }
+  .svc-desc { display: none; }
+  .bars { gap: 1px; }
+  nav a:not(:last-child) { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/slate-mark.svg" alt=""> SlateOS <span>Status</span></a>
+    <nav>
+      <a href="https://www.slateinside.com/">Website</a>
+      <a href="https://www.slateinside.com/en/download/">Download</a>
+      <a href="https://www.slateinside.com/discord/">Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <div class="loading">Checking SlateOS services…</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span id="checked">Checked every 5 minutes.</span>
+    <span>Something wrong that isn't shown here? Tell us on <a href="https://www.slateinside.com/discord/">Discord</a>.</span>
+  </div>
+</footer>
+
+<div class="tip" id="tip"></div>
+
+<script>
+(() => {
+  const DAYS = 90;
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const word = { up: "Operational", degraded: "Slow", down: "Down" };
+  const rank = { up: 0, degraded: 1, down: 2 };
+  const fmtPct = p => p == null ? "–" : (p >= 99.995 ? "100" : p.toFixed(2)) + "%";
+  const ago = iso => {
+    const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago";
+    return Math.round(s / 86400) + " days ago";
+  };
+  const dur = (a, b) => {
+    const m = Math.round((Date.parse(b) - Date.parse(a)) / 60000);
+    if (m < 60) return m + " min";
+    const h = Math.floor(m / 60), r = m % 60;
+    return h + " h" + (r ? " " + r + " min" : "");
+  };
+  const dateLabel = d => new Date(d + "T12:00:00Z").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const timeLabel = iso => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+  function lastDays() {
+    const out = [], now = new Date();
+    for (let i = DAYS - 1; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+      out.push(d.toISOString().slice(0, 10));
+    }
+    return out;
+  }
+
+  function uptime(svc) {
+    let ok = 0, total = 0;
+    for (const [, v] of Object.entries(svc.days)) { ok += v[0]; total += v[1]; }
+    return total ? (100 * ok / total) : null;
+  }
+
+  function dayClass(v) {
+    if (!v || !v[1]) return "none";
+    const p = v[0] / v[1];
+    return p >= 0.999 ? "up" : p >= 0.97 ? "degraded" : "down";
+  }
+
+  function spark(recent) {
+    const pts = recent.filter(r => r[2] !== "down").map(r => r[1]);
+    if (pts.length < 2) return "";
+    const W = 600, H = 34, max = Math.max(...pts, 200), n = recent.length;
+    let d = "", area = "";
+    recent.forEach((r, i) => {
+      if (r[2] === "down") return;
+      const x = (i / (n - 1)) * W, y = H - 2 - (r[1] / max) * (H - 6);
+      d += (d ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+    });
+    area = d + `L${W} ${H}L0 ${H}Z`;
+    const downs = recent.map((r, i) => r[2] === "down"
+      ? `<rect x="${((i / (n - 1)) * W - 2).toFixed(1)}" y="0" width="4" height="${H}" fill="var(--down)" opacity=".55"/>` : "").join("");
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="var(--accent-text)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent-text)" stop-opacity="0"/></linearGradient></defs>
+      <path d="${area}" fill="url(#g)"/>${downs}
+      <path d="${d}" fill="none" stroke="var(--accent-text)" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+  }
+
+  function render(data) {
+    const services = data.services;
+    const worst = services.reduce((w, s) => rank[s.status] > rank[w] ? s.status : w, "up");
+    const bad = services.filter(s => s.status !== "up");
+    const head = {
+      up: ["All systems operational", "Everything SlateOS runs is up and responding normally."],
+      degraded: ["Some services are slow", bad.map(s => s.name).join(", ") + (bad.length > 1 ? " are" : " is") + " responding slowly."],
+      down: ["Some services are down", bad.map(s => s.name).join(", ") + (bad.length > 1 ? " are" : " is") + " not responding. We're on it."],
+    }[worst];
+    const all = services.map(uptime).filter(p => p != null);
+    const avgUp = all.length ? all.reduce((a, b) => a + b, 0) / all.length : null;
+    const live = services.filter(s => s.status !== "down").map(s => s.ms);
+    const avgMs = live.length ? Math.round(live.reduce((a, b) => a + b, 0) / live.length) : null;
+    const open = data.incidents.filter(i => !i.end).length;
+
+    const days = lastDays();
+    const groups = [...new Set(services.map(s => s.group))];
+
+    let html = `<section class="hero">
+      <div class="banner ${worst}" role="status">
+        <div class="big-dot bg-${worst}"></div>
+        <div><h1>${esc(head[0])}</h1><p>${esc(head[1])}</p></div>
+      </div>
+      <div class="summary">
+        <div class="stat"><b>${fmtPct(avgUp)}</b><span>Uptime, last 90 days</span></div>
+        <div class="stat"><b>${avgMs == null ? "–" : avgMs + " ms"}</b><span>Average response now</span></div>
+        <div class="stat"><b>${open}</b><span>${open === 1 ? "Open incident" : "Open incidents"}</span></div>
+      </div>
+    </section>`;
+
+    html += `<div class="services">`;
+    for (const g of groups) {
+      const list = services.filter(s => s.group === g);
+      const gw = list.reduce((w, s) => rank[s.status] > rank[w] ? s.status : w, "up");
+      html += `<div class="group">
+        <div class="group-head">${esc(g)}<span class="gstate"><i class="dot bg-${gw}"></i>${gw === "up" ? "Operational" : word[gw]}</span></div>`;
+      for (const s of list) {
+        const up = uptime(s);
+        const bars = days.map(d => {
+          const v = s.days[d];
+          const c = dayClass(v);
+          const pct = v && v[1] ? (100 * v[0] / v[1]) : null;
+          const avg = v && v[0] ? Math.round(v[2] / v[0]) : null;
+          return `<i class="bg-${c}" data-d="${d}" data-p="${pct == null ? "" : pct}" data-ms="${avg ?? ""}" data-n="${v ? v[1] : 0}"></i>`;
+        }).join("");
+        html += `<div class="svc">
+          <div class="svc-top"><i class="dot bg-${s.status}"></i><span class="svc-name">${esc(s.name)}</span>
+            <span class="pill ${s.status}">${word[s.status]}</span><span class="svc-desc">${esc(s.description)}</span></div>
+          <div class="bars" role="img" aria-label="${esc(s.name)}: ${fmtPct(up)} uptime over 90 days">${bars}</div>
+          <div class="legend"><span>90 days ago</span><span class="mid"></span><span><b>${fmtPct(up)}</b> uptime</span><span class="mid"></span><span>Today</span></div>
+          <div class="perf">${spark(s.recent)}<span class="ms">${s.status === "down" ? "<b>no response</b>" : `<b>${s.ms} ms</b> now`}</span></div>
+        </div>`;
+      }
+      html += `</div>`;
+    }
+
+    html += `</div>`;
+    const incs = [...data.incidents].sort((a, b) => Date.parse(b.start) - Date.parse(a.start)).slice(0, 12);
+    html += `<h2>Recent incidents</h2><div class="incidents">`;
+    if (!incs.length) html += `<div class="empty">No incidents recorded. 🎉</div>`;
+    for (const i of incs) {
+      const st = i.end ? "up" : i.status;
+      html += `<div class="inc"><i class="dot bg-${st}"></i>
+        <span class="what">${esc(i.name)} ${i.end ? "was" : "is"} ${i.status === "down" ? "down" : "slow"}</span>
+        <span class="when">${timeLabel(i.start)}</span>
+        <span class="detail">${i.end ? `Resolved after ${dur(i.start, i.end)}.` : (Date.now() - Date.parse(i.start) < 60000 ? "Started just now." : `Ongoing for ${dur(i.start, new Date().toISOString())}.`)}${i.note && i.status === "down" ? " (" + esc(i.note) + ")" : ""}</span></div>`;
+    }
+    html += `</div>`;
+
+    $("#app").innerHTML = html;
+    $("#checked").textContent = `Last checked ${ago(data.updated)} · checks run every ${data.interval_minutes || 5} minutes, independently of SlateOS's own servers.`;
+    document.title = (worst === "up" ? "" : "⚠ ") + "SlateOS Status";
+  }
+
+  // day tooltips
+  const tip = $("#tip");
+  document.addEventListener("mouseover", e => {
+    const b = e.target.closest(".bars i");
+    if (!b) { tip.classList.remove("on"); return; }
+    const p = b.dataset.p, n = +b.dataset.n;
+    tip.innerHTML = `<span class="t-date">${dateLabel(b.dataset.d)}</span>` +
+      (n ? `<b>${fmtPct(+p)}</b> uptime${b.dataset.ms ? ` · ${b.dataset.ms} ms avg` : ""}` : "No data");
+    const r = b.getBoundingClientRect();
+    tip.classList.add("on");
+    const w = tip.offsetWidth;
+    tip.style.left = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)) + "px";
+    tip.style.top = (r.top - tip.offsetHeight - 8) + "px";
+  });
+  window.addEventListener("scroll", () => tip.classList.remove("on"), { passive: true });
+
+  async function load() {
+    try {
+      const r = await fetch("data/status.json?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      render(await r.json());
+    } catch (e) {
+      if (!$("#app .banner")) $("#app").innerHTML = `<div class="loading">Couldn't load the status right now. Try again in a moment.</div>`;
+    }
+  }
+  load();
+  setInterval(load, 60_000);
+})();
+</script>
+</body>
+</html>

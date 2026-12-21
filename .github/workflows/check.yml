@@ -1,0 +1,34 @@
+name: Check services
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["data/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: status-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every SlateOS service
+        run: python3 check.py
+      - name: Save the results
+        run: |
+          git config user.name "SlateOS Status"
+          git config user.email "bonjour@slateinside.com"
+          git add data/status.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Status check $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1
