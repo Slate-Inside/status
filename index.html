@@ -59,6 +59,8 @@ nav a:hover { color: var(--fg); }
 .banner.up { background: linear-gradient(0deg, var(--up-soft), var(--up-soft)), var(--surface); border-color: color-mix(in srgb, var(--up) 35%, var(--line)); }
 .banner.degraded { background: linear-gradient(0deg, var(--degraded-soft), var(--degraded-soft)), var(--surface); border-color: color-mix(in srgb, var(--degraded) 40%, var(--line)); }
 .banner.down { background: linear-gradient(0deg, var(--down-soft), var(--down-soft)), var(--surface); border-color: color-mix(in srgb, var(--down) 45%, var(--line)); }
+.banner.paused { background: var(--surface-2); }
+.bg-paused { background: var(--subtle); }
 .bg-up { background: var(--up); } .bg-degraded { background: var(--degraded); } .bg-down { background: var(--down); } .bg-none { background: var(--none); }
 
 .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
@@ -215,15 +217,20 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <path d="${d}" fill="none" stroke="var(--accent-text)" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
   }
 
+  // While SlateOS is paused, the box at the top says so. Empty text: back to normal.
+  const PAUSED = "Slate Accounts are off while we decide what's next.";
+
   function render(data) {
     const services = data.services;
     const worst = services.reduce((w, s) => rank[s.status] > rank[w] ? s.status : w, "up");
     const bad = services.filter(s => s.status !== "up");
+    const state = PAUSED ? "paused" : worst;
     const head = {
+      paused: ["SlateOS is paused", PAUSED],
       up: ["All systems operational", "Everything Slate Inside runs is up and responding normally."],
       degraded: ["Some services are slow", bad.map(s => s.name).join(", ") + (bad.length > 1 ? " are" : " is") + " responding slowly."],
       down: ["Some services are down", bad.map(s => s.name).join(", ") + (bad.length > 1 ? " are" : " is") + " not responding. We're on it."],
-    }[worst];
+    }[state];
     const all = services.map(uptime).filter(p => p != null);
     const avgUp = all.length ? all.reduce((a, b) => a + b, 0) / all.length : null;
     const live = services.filter(s => s.status !== "down").map(s => s.ms);
@@ -234,8 +241,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     const groups = [...new Set(services.map(s => s.group))];
 
     let html = `<section class="hero">
-      <div class="banner ${worst}" role="status">
-        <div class="big-dot bg-${worst}"></div>
+      <div class="banner ${state}" role="status">
+        <div class="big-dot bg-${state}"></div>
         <div><h1>${esc(head[0])}</h1><p>${esc(head[1])}</p></div>
       </div>
       <div class="summary">
@@ -286,7 +293,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
     $("#app").innerHTML = html;
     const every = (data.interval_minutes || 5) < 1 ? Math.round((data.interval_minutes) * 60) + " seconds" : (data.interval_minutes || 5) + " minutes";
-    $("#checked").textContent = `Last checked ${ago(data.updated)} · live checks every ${every}` + ((data.interval_minutes || 5) < 1 ? ", with backup checks from GitHub every 5 minutes." : " from GitHub.");
+    if (PAUSED) $("#checked").textContent = `Last checked ${ago(data.updated)} · automatic checks are off.`;
+    else $("#checked").textContent = `Last checked ${ago(data.updated)} · live checks every ${every}` + ((data.interval_minutes || 5) < 1 ? ", with backup checks from GitHub every 5 minutes." : " from GitHub.");
     document.title = (worst === "up" ? "" : "⚠ ") + "SlateOS Status";
   }
 
